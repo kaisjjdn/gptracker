@@ -45,7 +45,11 @@ export function GameDetail({
   backHref: string;
   startOn?: Family | null;
 }) {
-  const [tab, setTab] = useState(game.series.find((x) => x.key === startOn)?.key ?? game.series[0].key);
+  // Open on the store asked for, else on one that sells the plain game (not a
+  // store that only has a VR version or a bundle).
+  const [tab, setTab] = useState(
+    (game.series.find((x) => x.key === startOn) ?? game.series.find((x) => x.edition === null) ?? game.series[0]).key,
+  );
   const cheapest = cheapestStore(game);
   const [edition, setEdition] = useState<string | null>(null);
   const [range, setRange] = useState<Range>('all');

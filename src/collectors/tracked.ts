@@ -590,7 +590,11 @@ export const TRACKED: TrackedGame[] = [
   { slug: 'bully-scholarship-edition', title: 'Bully: Scholarship Edition', xboxProductId: 'C3WX803ZX8SD' },
   { slug: 'mafia-definitive-edition', title: '마피아: 데피니티브 에디션', psConceptId: '235302' },
   // Bethesda.
-  { slug: 'skyrim-anniversary-edition', title: '엘더스크롤 V: 스카이림 애니버서리 에디션', eshopId: '70010000103197' },
+  // Not sold on its own in Korea outside the eShop: the PS Store has only the VR
+  // version, and Xbox only a bundle with Fallout 4 (its page lists both games).
+  { slug: 'skyrim-anniversary-edition', title: '엘더스크롤 V: 스카이림 애니버서리 에디션', eshopId: '70010000103197',
+    psConceptId: '229432', xboxProductId: '9NV3N4G18LTS', match: { xbox_store: 'Skyrim' },
+    onlyEdition: { ps_store: 'Skyrim VR', xbox_store: '폴아웃 4 애니버서리 에디션 합본' } },
   { slug: 'wolfenstein-ii-the-new-colossus', title: '울펜슈타인 II: 더 뉴 콜로서스', xboxProductId: 'C4LLMHFQ1BXQ' },
   { slug: 'wolfenstein-the-new-order', title: '울펜슈타인: 더 뉴 오더', xboxProductId: 'BT9FFLG51VVG' },
   { slug: 'wolfenstein-youngblood', title: '울펜슈타인: 영블러드', eshopId: '70070000006506', xboxProductId: 'C421ZX7RCG0W' },
