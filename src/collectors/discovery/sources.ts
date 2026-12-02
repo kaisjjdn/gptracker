@@ -102,6 +102,14 @@ export function gamesFromNintendoList(html: string): Found[] {
   return found;
 }
 
+// Names of things sold next to games that are not games of their own: a game
+// bundled with a subscription voucher, a season or expansion pass, an upgrade.
+const NOT_A_GAME = /이용권|시즌 ?패스|확장 ?패스|업그레이드 ?패스|season pass|expansion pass|upgrade|업그레이드|체험판|demo\b|soundtrack|사운드트랙/i;
+
+export function notAGame(name: string): boolean {
+  return NOT_A_GAME.test(name);
+}
+
 // --- Names -------------------------------------------------------------------------
 
 function decode(text: string): string {

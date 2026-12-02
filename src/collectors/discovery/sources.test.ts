@@ -7,6 +7,7 @@ import {
   gamesFromNintendoList,
   gamesFromXboxBrowse,
   gameSlugsFromSitemap,
+  notAGame,
   slugFromTitle,
   titleKeys,
 } from './sources';
@@ -87,4 +88,11 @@ test('merge: discovered rows add games and fill in missing store ids only', () =
     { slug: 'metaphor', title: 'Metaphor', psConceptId: '1', eshopId: '7001', xboxProductId: undefined },
     { slug: 'grounded', title: 'Grounded', psConceptId: undefined, eshopId: undefined, xboxProductId: 'X' },
   ]);
+});
+
+test('passes, vouchers and upgrades are not games of their own', () => {
+  assert.ok(notAGame('태고의 달인 쿵딱! 원더풀 페스티벌 태고 뮤직 패스 90일 이용권 세트'));
+  assert.ok(notAGame('Fallout 4: Anniversary Edition Upgrade'));
+  assert.ok(!notAGame('Moving Out 2'));
+  assert.ok(!notAGame('PICO PARK 2'));
 });

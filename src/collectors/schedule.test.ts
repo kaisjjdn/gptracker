@@ -31,12 +31,22 @@ test('hot games are read every run, the rest every third day', () => {
   assert.equal(p.resting, 2);
 });
 
-test('never-read games come first, then the most overdue', () => {
+test('never-read games come first, then the longest past due', () => {
   const items = [
-    { item: 'cold-4d', state: state({ checkedAt: ago(96) }) }, // 1.4 intervals
-    { item: 'hot-30h', state: state({ onSale: true, checkedAt: ago(30) }) }, // 3 intervals
+    { item: 'cold-4d', state: state({ checkedAt: ago(96) }) }, // 26 hours past due
+    { item: 'hot-30h', state: state({ onSale: true, checkedAt: ago(30) }) }, // 20 hours past due
     { item: 'new', state: undefined },
-    { item: 'hot-12h', state: state({ onSale: true }) }, // 1.2 intervals
+    { item: 'hot-12h', state: state({ onSale: true }) }, // 2 hours past due
   ];
-  assert.deepEqual(plan(items, now).due, ['new', 'hot-30h', 'cold-4d', 'hot-12h']);
+  assert.deepEqual(plan(items, now).due, ['new', 'cold-4d', 'hot-30h', 'hot-12h']);
+});
+
+test('quiet games are not pushed back forever by games on sale', () => {
+  // A hot game that missed one run is 2.4 of its intervals late, a quiet game
+  // left for five days only 1.7 of its own; the quiet one has waited far longer.
+  const items = [
+    { item: 'hot-24h', state: state({ onSale: true, checkedAt: ago(24) }) },
+    { item: 'cold-5d', state: state({ checkedAt: ago(120) }) },
+  ];
+  assert.deepEqual(plan(items, now).due, ['cold-5d', 'hot-24h']);
 });

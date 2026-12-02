@@ -87,6 +87,14 @@ const RETAIL: RetailCollector[] = [
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// On GitHub Actions, also show a message in the run's summary page, which
+// anyone can read (the full log needs signing in).
+function annotate(level: 'warning' | 'error', title: string, message: string) {
+  if (process.env.GITHUB_ACTIONS !== 'true') return;
+  const clean = (text: string) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  console.log(`::${level} title=${clean(title).replace(/[:,]/g, ' ')}::${clean(message)}`);
+}
+
 async function gameIdFor(game: TrackedGame, seen: Observation) {
   const [existing] = await db.select().from(s.games).where(eq(s.games.slug, game.slug));
   if (!existing) {
@@ -156,7 +164,7 @@ async function storeStates(storeId: number, regionId: number): Promise<Map<strin
   );
 }
 
-// Collect one store. Returns the number of games that failed.
+// Collect one store. Returns 1 if the run as a whole failed, else 0.
 async function runStore(collector: StoreCollector, region: Region, all: TrackedGame[], opts: RunOptions): Promise<number> {
   const [store] = await db.select().from(s.stores).where(eq(s.stores.code, collector.store));
   const tracked = all.filter((g) => collector.idOf(g) && (!opts.games || opts.games.includes(g.slug)));
@@ -208,6 +216,7 @@ async function runStore(collector: StoreCollector, region: Region, all: TrackedG
       failed += 1;
       const message = err instanceof Error ? err.message : String(err);
       console.error(`  ${game.title} failed: ${message}`);
+      annotate('warning', `${store.name}: ${game.slug}`, message);
       // The store is turning this connection away. Asking again only makes it
       // worse: stop here and let the next run pick up where this one left off.
       if (/responded (403|429)\b/.test(message)) {
@@ -223,7 +232,15 @@ async function runStore(collector: StoreCollector, region: Region, all: TrackedG
       (opts.all || opts.games ? '' : ` (${hot} on the frequent schedule, ${resting} not due yet${left > 0 ? `, ${left} left for the next run` : ''})`) +
       `, ${checked} listings checked, ${changed} changed, ${failed} failed.`,
   );
-  return failed;
+  // A page or two that will not read (the store answers this machine with an
+  // empty page now and then) is not a failed run: those games are simply first
+  // in line next time, and each one is listed in the run's annotations. The run
+  // fails when the store turns it away or a good share of its pages fail.
+  const broken = refused || (read > 0 && failed >= Math.max(5, read * 0.1));
+  if (failed > 0 && !broken) {
+    console.log(`  ${failed} of ${read} pages failed; the run counts as done, they are retried next run.`);
+  }
+  return broken ? 1 : 0;
 }
 
 // Collect one shopping site. Returns the number of searches that failed.

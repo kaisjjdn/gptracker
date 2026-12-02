@@ -5,6 +5,12 @@
 // are read on every run, the rest every few days. A run reads the most overdue
 // games first and stops when its time budget is spent; whatever is left is
 // simply the most overdue next time.
+//
+// "Most overdue" is measured in time past due, not in intervals missed. During
+// a big sale most games are hot; counted in intervals, a hot game that missed
+// one run (2.4 intervals) would always come before a quiet game that has waited
+// days (5 days is only 1.7 of its intervals), and the quiet ones would never
+// get their turn.
 
 export type GameState = {
   checkedAt: Date | null; // last time this store's page for the game was read
@@ -47,9 +53,9 @@ export function plan<T>(items: { item: T; state: GameState | undefined }[], now:
     }
     const isHotGame = isHot(state, now);
     const interval = isHotGame ? HOT_INTERVAL : COLD_INTERVAL;
-    // How many intervals have passed: 1 means exactly due, 2 means a whole interval late.
-    const overdue = (now.getTime() - state.checkedAt.getTime()) / interval;
-    if (overdue >= 1) {
+    // How long past due: 0 means exactly due.
+    const overdue = now.getTime() - state.checkedAt.getTime() - interval;
+    if (overdue >= 0) {
       due.push({ item, overdue });
       if (isHotGame) hot += 1;
     } else resting += 1;

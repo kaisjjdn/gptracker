@@ -22,6 +22,7 @@ import {
   gamesFromNintendoList,
   gamesFromXboxBrowse,
   gameSlugsFromSitemap,
+  notAGame,
   NINTENDO_LIST,
   PS_SITEMAP,
   psGamePage,
@@ -150,6 +151,10 @@ async function discoverStore(source: Source, region: Region, tracked: TrackedGam
   for (const found of candidates) {
     if (added + merged >= opts.max) break;
     const id = found.id!;
+    if (notAGame(found.title)) {
+      await remember(source.store, [{ key: found.key, outcome: 'rejected', note: 'not a game on its own' }]);
+      continue;
+    }
     if (trackedIds.has(id) || listed.has(id)) {
       await remember(source.store, [{ key: found.key, outcome: 'tracked', note: id }]);
       continue;
