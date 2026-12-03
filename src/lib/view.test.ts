@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildChanges, cheapestStore, comparable, firstSaleAfterRelease, highlights, inScope, lowestOverTime, parseWatchKey, releaseCalendar, saleOutlook, salePeriods, sortGames, verdict, watchItems, type GameView, type EventRow, type PointRow, type Series } from './view';
+import { buildChanges, cheapestStore, comparable, firstSaleAfterRelease, highlights, inScope, isReleased, lowestOverTime, parseWatchKey, releaseCalendar, saleOutlook, salePeriods, sortGames, verdict, watchItems, type GameView, type EventRow, type PointRow, type Series } from './view';
 
 const DAY = 86_400_000;
 const ev = (t: number, type: string, note = '', saleName: string | null = null): EventRow => ({ t, type, note, saleName, saleEndsAt: null });
@@ -174,4 +174,12 @@ test('release calendar: upcoming by month, recent releases and the wait for a fi
   assert.deepEqual(cal.recent.map((r) => [r.game.slug, r.firstSale?.days ?? null]), [['r3', null], ['r2', 10], ['r1', 30]]);
   assert.equal(firstSaleAfterRelease(games[7]), null);
   assert.deepEqual([cal.usualDaysToSale, cal.samples], [30, 3]);
+});
+
+test('a game counts as released from its release day in Korea', () => {
+  const g = (releaseDate: string | null) => gameOf('g', [], { releaseDate });
+  const lateDec2 = new Date('2026-12-02T23:30:00+09:00').getTime(); // 14:30 UTC, still Dec 2 in Korea
+  assert.equal(isReleased(g('2026-12-03'), lateDec2), false);
+  assert.equal(isReleased(g('2026-12-03'), lateDec2 + 3_600_000), true);
+  assert.equal(isReleased(g(null), lateDec2), true);
 });

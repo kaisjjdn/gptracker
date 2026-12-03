@@ -8,6 +8,7 @@ import {
   fmtDay,
   highlights,
   inScope,
+  isReleased,
   SORT_DEFAULT,
   sortGames,
   type Family,
@@ -107,12 +108,14 @@ function Strip({ title, items, note, back }: { title: string; items: Highlight[]
 
 // The home screen: today's highlights, then every tracked game as a cover tile.
 export async function GameGrid({ params }: { params: BrowserParams }) {
-  const games = await loadCatalog();
+  const now = Date.now();
+  // Upcoming games are on /upcoming; they join this list on release day.
+  const all = await loadCatalog();
+  const games = all.filter((g) => isReleased(g, now));
   const view = readView(params);
   const { filter, q, sort, dir, platform, korean } = view;
   const scope: Scope = { platform, korean };
   const needle = q.toLowerCase();
-  const now = Date.now();
 
   // Games with at least one store in scope; everything below compares those stores only.
   const scoped = games.filter((g) => inScope(g, scope).length > 0);
@@ -124,6 +127,7 @@ export async function GameGrid({ params }: { params: BrowserParams }) {
     return true;
   });
   const items = sortGames(matching, sort, dir, scope);
+  const upcomingHits = needle ? all.filter((g) => !isReleased(g, now) && g.title.toLowerCase().includes(needle)).length : 0;
   // Highlights are for browsing, not for a search or a narrowed list.
   const today = !needle && filter === 'all' ? highlights(scoped, now, scope) : null;
   const back = query(view);
@@ -177,6 +181,11 @@ export async function GameGrid({ params }: { params: BrowserParams }) {
           );
         })}
       </div>
+      {upcomingHits > 0 && (
+        <p className="lead">
+          아직 출시되지 않은 게임 {upcomingHits}개도 찾았어요. 출시 전까지는 <Link href="/upcoming">출시 예정</Link> 페이지에서 볼 수 있어요.
+        </p>
+      )}
       {items.length === 0 ? (
         <div className="empty">조건에 맞는 게임이 없어요. 검색어나 필터를 바꿔 보세요.</div>
       ) : (
@@ -229,7 +238,7 @@ export async function GamePage({ slug, params }: { slug: string; params: Browser
     <main className="game">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       {/* Coming from a platform's list, open on that platform's store. */}
-      <GameDetail key={game.slug} game={game} now={Date.now()} backHref={`/${query(view)}`} startOn={view.platform} />
+      <GameDetail key={game.slug} game={game} now={Date.now()} backHref={isReleased(game, Date.now()) ? `/${query(view)}` : '/upcoming'} startOn={view.platform} />
     </main>
   );
 }

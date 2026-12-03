@@ -362,10 +362,16 @@ export function firstSaleAfterRelease(game: GameView): FirstSale | null {
   return best;
 }
 
+// Out in Korea by today. Games without a known date count as out. Until its
+// release a game is listed only on the upcoming page, not with priced games.
+export function isReleased(game: GameView, now: number): boolean {
+  return !game.releaseDate || game.releaseDate <= kstDay(now);
+}
+
 export function releaseCalendar(games: GameView[], now: number): Calendar {
   const today = kstDay(now);
   const upcoming = games
-    .filter((g) => g.releaseDate && g.releaseDate > today)
+    .filter((g) => !isReleased(g, now))
     .sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!) || a.title.localeCompare(b.title, 'ko'));
   const months: Calendar['upcoming'] = [];
   for (const g of upcoming) {
