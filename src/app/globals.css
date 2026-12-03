@@ -166,3 +166,56 @@ td a:hover{text-decoration:underline}
 }
 @media (hover:none){.tile .name{display:none}}
 @media (prefers-reduced-motion:reduce){.tile{transition:none}}
+
+/* Header menu, and pages other than the grid and a game */
+.nav{display:flex;gap:14px;margin-left:auto;font-size:14px;white-space:nowrap}
+.nav a{text-decoration:none;color:var(--muted)}
+.nav a:hover{color:var(--ink)}
+.c-ps{color:var(--ps)}.c-sw{color:var(--sw)}.c-xb{color:var(--xb)}
+.narrow{max-width:920px}
+.page-h{font-size:24px;margin:4px 0 6px}
+.lead{color:var(--muted);margin:0 0 14px;font-size:14px}
+.lead b{color:var(--ink)}
+
+.watchlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.watchlist li{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.watchlist li.hit-row{border-color:var(--good);box-shadow:inset 3px 0 0 var(--good)}
+.w-game{display:flex;gap:12px;align-items:center;text-decoration:none;min-width:0}
+.w-game>span{min-width:0}
+.w-game b{display:block;font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-game small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-price{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.w-price .num{font-size:20px;line-height:1.1}
+.w-price .off{font-size:12px;margin-top:2px;background:var(--pc)}
+.w-price small{color:var(--muted);font-size:12.5px}
+.w-x{padding:6px 10px;font-size:13px}
+
+.outlook{grid-column:1/-1;font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.outlook b{color:var(--ink)}
+.outlook .when{color:var(--pc);font-weight:700}
+
+.cal h2{font-size:16px;margin:22px 0 8px}
+.cal-list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.cal-list li{border-top:1px solid var(--line)}
+.cal-list li:first-child{border-top:0}
+.cal-list a{display:grid;grid-template-columns:64px auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;text-decoration:none}
+.cal-list a:hover{background:var(--sel)}
+.cal-date{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.cal-date b{display:block;color:var(--ink);font-size:15px}
+.cal-t{min-width:0}
+.cal-t b{display:block;font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-t small{color:var(--muted);font-size:12.5px}
+.cal-p{text-align:right;white-space:nowrap}
+.cal-p .num{font-size:17px}
+.cal-p small{display:block;color:var(--muted);font-size:12px}
+.cal-p .good{color:var(--good);font-weight:700}
+
+@media (max-width:860px){
+  .bar{flex-wrap:wrap;gap:10px}
+  .search{order:3;flex-basis:100%;max-width:none}
+  .watchlist li{grid-template-columns:1fr auto}
+  .w-x{grid-column:1/-1;justify-self:end}
+  .cal-list a{grid-template-columns:52px auto 1fr;}
+  .cal-p{grid-column:3;text-align:left}
+}
+.cal h2 small{color:var(--muted);font-weight:400;font-size:13px;margin-left:4px}

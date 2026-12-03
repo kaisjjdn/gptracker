@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { SearchBox } from '@/components/SearchBox';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
@@ -36,6 +37,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Suspense>
               <SearchBox />
             </Suspense>
+            <nav className="nav" aria-label="메뉴">
+              <Link href="/upcoming">출시 예정</Link>
+              <Link href="/watch">관심 목록</Link>
+            </nav>
           </div>
         </header>
         {children}

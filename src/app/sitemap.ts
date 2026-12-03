@@ -9,6 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const games = await loadCatalog();
   return [
     { url: `${SITE_URL}/`, changeFrequency: 'daily', priority: 1 },
+    { url: `${SITE_URL}/upcoming`, changeFrequency: 'daily', priority: 0.8 },
     ...games.map((g) => ({
       url: `${SITE_URL}/games/${g.slug}`,
       lastModified: new Date(Math.max(...g.series.map((s) => s.changes.at(-1)!.t))),

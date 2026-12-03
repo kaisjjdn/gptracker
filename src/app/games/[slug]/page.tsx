@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { GamePage as GameScreen, type BrowserParams } from '@/components/Browser';
 import { loadCatalog } from '@/lib/catalog';
-import { sized } from '@/lib/image';
 import { SITE_NAME } from '@/lib/site';
 import { comparable } from '@/lib/view';
 
@@ -20,7 +19,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const prices = stores.map((s) => `${s.storeName} ${won(s.cur)}${s.pct > 0 ? ` (-${s.pct}%)` : ''}`).join(', ');
   const title = `${game.title} 가격 추적`;
   const description = `${game.title} 현재 가격: ${prices}. 가격 변동 그래프와 세일 이력, 역대 최저가를 확인하세요.`;
-  const image = game.coverUrl ? sized(game.coverUrl, 600) : undefined;
   return {
     title,
     description,
@@ -32,9 +30,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: `/games/${game.slug}`,
       title: `${title} | ${SITE_NAME}`,
       description,
-      images: image ? [{ url: image, alt: game.title }] : undefined,
+      // The picture comes from opengraph-image.tsx next to this page.
     },
-    twitter: { card: 'summary', title: `${title} | ${SITE_NAME}`, description, images: image ? [image] : undefined },
+    twitter: { card: 'summary_large_image', title: `${title} | ${SITE_NAME}`, description },
   };
 }
 

@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type CSSProperties } from 'react';
-import { cheapestStore, fmtDay, verdict, type Family, type GameView } from '@/lib/view';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { cheapestStore, fmtDay, saleOutlook, verdict, type Family, type GameView, type Track } from '@/lib/view';
 import { Cover } from './Cover';
 import { PriceChart, type Range } from './PriceChart';
 
@@ -29,6 +29,52 @@ function readWatch(): Record<string, number> {
   } catch {
     return {};
   }
+}
+
+const DAY = 86_400_000;
+const md = (t: number) => {
+  const [, m, d] = fmtDay(t).split('.');
+  return `${Number(m)}월 ${Number(d)}일`;
+};
+
+// How this item has gone on sale since tracking began, and when the next sale
+// may come if it keeps to that rhythm. Nothing before its first sale (the
+// verdict already says so).
+function Outlook({ track, now }: { track: Track; now: number }) {
+  const o = saleOutlook(track);
+  if (!o || track.changes.length < 2) return null; // the verdict already says the history is too short
+  const depth =
+    o.typicalPct === o.deepestPct ? `할인율은 보통 ${o.typicalPct}%예요.` : `할인율은 보통 ${o.typicalPct}%, 가장 컸을 때 ${o.deepestPct}%였어요.`;
+  let when: ReactNode;
+  if (o.onSale && o.count === 1) {
+    when = <>지금 첫 세일 중이에요.</>;
+  } else if (o.onSale) {
+    const vs = track.pct > o.typicalPct + 4 ? '평소보다 큰 할인이에요.' : track.pct < o.typicalPct - 4 ? '평소보다 작은 할인이에요.' : '평소와 비슷한 할인이에요.';
+    when = <>지금 세일 중이고, {vs}</>;
+  } else if (o.nextAt === null) {
+    when = <>세일 기록이 한 번뿐이라 다음 세일 시기는 아직 알 수 없어요.</>;
+  } else if (o.nextAt > now) {
+    const days = Math.ceil((o.nextAt - now) / DAY);
+    when = (
+      <>
+        보통 {o.gapDays}일 간격으로 세일했어요. 이 흐름이면 다음 세일은 <span className="when">{md(o.nextAt)} 전후</span>(약 {days}일 뒤)예요.
+      </>
+    );
+  } else {
+    when = (
+      <>
+        보통 {o.gapDays}일 간격으로 세일했는데 그 시기가 지났어요. <span className="when">곧 세일할 수 있어요.</span>
+      </>
+    );
+  }
+  return (
+    <div className="outlook">
+      <b>다음 세일 예상</b> · {when} {depth}{' '}
+      <small>
+        ({fmtDay(o.since)} 이후 세일 {o.count}번 기준{o.rough && o.nextAt !== null ? ', 기록이 적어 대략적인 예상이에요' : ''}.)
+      </small>
+    </div>
+  );
 }
 
 // One game's page: store tabs, an edition picker, current price and verdict,
@@ -177,6 +223,7 @@ export function GameDetail({
           <p>{v.text}</p>
           <small>{v.sub}</small>
         </div>
+        <Outlook track={t} now={now} />
         <div className="actions">
           {target ? (
             <>

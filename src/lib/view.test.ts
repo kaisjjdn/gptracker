@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildChanges, cheapestStore, comparable, highlights, inScope, lowestOverTime, salePeriods, sortGames, verdict, type GameView, type EventRow, type PointRow, type Series } from './view';
+import { buildChanges, cheapestStore, comparable, firstSaleAfterRelease, highlights, inScope, lowestOverTime, parseWatchKey, releaseCalendar, saleOutlook, salePeriods, sortGames, verdict, watchItems, type GameView, type EventRow, type PointRow, type Series } from './view';
 
 const DAY = 86_400_000;
 const ev = (t: number, type: string, note = '', saleName: string | null = null): EventRow => ({ t, type, note, saleName, saleEndsAt: null });
@@ -120,4 +120,58 @@ test('cheapest store: needs two stores selling the plain game at different price
   assert.equal(cheapestStore(game([at('ps', 60000)])), null);
   assert.equal(cheapestStore(game([at('ps', 60000), at('xb', 60000)])), null);
   assert.equal(cheapestStore(game([at('ps', 60000), at('sw', 30000, { edition: '컴플리트 에디션' })])), null);
+});
+
+const gameOf = (slug: string, s: Series[], over: Partial<GameView> = {}): GameView => ({
+  slug, title: slug, genre: null, publisher: null, coverUrl: null, releaseDate: null, series: s, disc: null, ...over,
+});
+
+test('watchlist: saved keys find the game, store and edition they were saved for', () => {
+  assert.deepEqual(parseWatchKey('elden-ring:xb:디럭스 에디션: 확장'), { slug: 'elden-ring', family: 'xb', edition: '디럭스 에디션: 확장' });
+  assert.equal(parseWatchKey('elden-ring:pc'), null);
+  const deluxe = { ...series([step(0, 90000, 'launch')]), name: '디럭스 에디션' };
+  const games = [gameOf('a', [series([step(0, 60000, 'launch'), step(5, 30000, 'sale')], { pct: 50, editions: [deluxe] })])];
+  const items = watchItems(games, ['a:ps', 'a:ps:디럭스 에디션', 'a:xb', 'gone:ps', 'a:ps:없는 에디션']);
+  assert.deepEqual(items.map((i) => [i.key, i.label, i.cur, i.pct]), [
+    ['a:ps', '기본판', 30000, 50],
+    ['a:ps:디럭스 에디션', '디럭스 에디션', 90000, 0],
+  ]);
+});
+
+test('sale outlook: how often and how deep, and when the next sale may come', () => {
+  assert.equal(saleOutlook(series([step(0, 60000, 'launch')])), null);
+  const s = series(
+    [step(0, 60000, 'launch'), step(10, 30000, 'sale'), step(20, 60000, 'end'), step(70, 42000, 'sale'), step(80, 60000, 'end'), step(130, 30000, 'sale'), step(140, 60000, 'end')],
+    { sales: [{ s: 10 * DAY, e: 20 * DAY }, { s: 70 * DAY, e: 80 * DAY }, { s: 130 * DAY, e: 140 * DAY }] },
+  );
+  const o = saleOutlook(s)!;
+  assert.deepEqual([o.count, o.typicalPct, o.deepestPct, o.gapDays, o.nextAt, o.onSale, o.rough], [3, 50, 50, 60, 190 * DAY, false, true]);
+  const one = saleOutlook(series([step(0, 60000, 'launch'), step(10, 45000, 'sale')], { sales: [{ s: 10 * DAY, e: null }] }))!;
+  assert.deepEqual([one.gapDays, one.nextAt, one.onSale, one.typicalPct], [null, null, true, 25]);
+});
+
+test('release calendar: upcoming by month, recent releases and the wait for a first sale', () => {
+  const now = new Date('2026-12-03T12:00:00+09:00').getTime();
+  const at = (d: string) => new Date(`${d}T00:00:00+09:00`).getTime();
+  const tracked = (release: string, saleDay: string | null) =>
+    series([
+      { t: at(release) - DAY, price: 60000, base: 60000, kind: 'launch', label: '', note: '' },
+      ...(saleDay ? [{ t: at(saleDay), price: 45000, base: 60000, kind: 'sale' as const, label: '', note: '' }] : []),
+    ]);
+  const games = [
+    gameOf('jan', [tracked('2027-01-20', null)], { releaseDate: '2027-01-20' }),
+    gameOf('dec', [tracked('2026-12-10', null)], { releaseDate: '2026-12-10' }),
+    gameOf('dec2', [tracked('2026-12-04', null)], { releaseDate: '2026-12-04' }),
+    gameOf('r1', [tracked('2026-10-01', '2026-10-31')], { releaseDate: '2026-10-01' }),
+    gameOf('r2', [tracked('2026-11-01', '2026-11-11')], { releaseDate: '2026-11-01' }),
+    gameOf('r3', [tracked('2026-11-20', null)], { releaseDate: '2026-11-20' }),
+    gameOf('old', [tracked('2026-01-01', '2026-03-02')], { releaseDate: '2026-01-01' }),
+    // Tracked only long after release: its first sale may have been missed.
+    gameOf('late', [series([step(20000, 60000, 'launch'), step(20010, 30000, 'sale')])], { releaseDate: '2020-01-01' }),
+  ];
+  const cal = releaseCalendar(games, now);
+  assert.deepEqual(cal.upcoming.map((m) => [m.month, m.games.map((g) => g.slug)]), [['2026-12', ['dec2', 'dec']], ['2027-01', ['jan']]]);
+  assert.deepEqual(cal.recent.map((r) => [r.game.slug, r.firstSale?.days ?? null]), [['r3', null], ['r2', 10], ['r1', 30]]);
+  assert.equal(firstSaleAfterRelease(games[7]), null);
+  assert.deepEqual([cal.usualDaysToSale, cal.samples], [30, 3]);
 });

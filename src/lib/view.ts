@@ -236,3 +236,148 @@ export function verdict(s: Track, now: number): Verdict {
     sub: `${hist} 마지막 세일은 ${since}일 전에 시작했어요.`,
   };
 }
+
+// --- Watchlist -------------------------------------------------------------------
+
+// A price alert as saved in the browser: "<slug>:<store>" for the game a store
+// shows first, "<slug>:<store>:<edition name>" for one of its other editions.
+export type WatchItem = {
+  key: string;
+  slug: string;
+  title: string;
+  coverUrl: string | null;
+  family: Family;
+  storeName: string;
+  label: string; // which product: "기본판", or the edition
+  cur: number;
+  base: number;
+  pct: number;
+  low: number;
+  saleEndsAt: number | null;
+};
+
+export function parseWatchKey(key: string): { slug: string; family: Family; edition: string | null } | null {
+  const [slug, family, ...rest] = key.split(':');
+  if (!slug || (family !== 'ps' && family !== 'sw' && family !== 'xb')) return null;
+  return { slug, family, edition: rest.length > 0 ? rest.join(':') : null };
+}
+
+// The saved alerts that still match something on sale, in the order given.
+export function watchItems(games: GameView[], keys: string[]): WatchItem[] {
+  const bySlug = new Map(games.map((g) => [g.slug, g]));
+  const items: WatchItem[] = [];
+  for (const key of keys) {
+    const parsed = parseWatchKey(key);
+    const game = parsed && bySlug.get(parsed.slug);
+    const series = game?.series.find((s) => s.key === parsed!.family);
+    if (!game || !series) continue;
+    const track = parsed!.edition === null ? series : series.editions.find((e) => e.name === parsed!.edition);
+    if (!track) continue;
+    items.push({
+      key,
+      slug: game.slug,
+      title: game.title,
+      coverUrl: game.coverUrl,
+      family: series.key,
+      storeName: series.storeName,
+      label: parsed!.edition ?? series.edition ?? '기본판',
+      cur: track.cur,
+      base: track.base,
+      pct: track.pct,
+      low: track.low,
+      saleEndsAt: track.saleEndsAt,
+    });
+  }
+  return items;
+}
+
+// --- When the next sale may come ---------------------------------------------------
+
+export type SaleOutlook = {
+  count: number; // sales seen since tracking began
+  since: number; // when tracking began
+  typicalPct: number; // the middle discount of those sales
+  deepestPct: number;
+  gapDays: number | null; // the usual days from one sale's start to the next; null with too few sales
+  nextAt: number | null; // the last start plus the usual gap
+  onSale: boolean;
+  rough: boolean; // estimated from few sales
+};
+
+const median = (xs: number[]) => {
+  const v = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(v.length / 2);
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+};
+
+// How this item has gone on sale so far: how often, and by how much. Null
+// before its first sale.
+export function saleOutlook(s: Track): SaleOutlook | null {
+  if (s.sales.length === 0 || s.changes.length === 0) return null;
+  const pcts = s.sales.map((p) => {
+    const during = s.changes.filter((c) => c.t >= p.s && (p.e === null || c.t < p.e) && c.price < c.base);
+    return Math.max(0, ...during.map((c) => Math.round((1 - c.price / c.base) * 100)));
+  });
+  const starts = s.sales.map((p) => p.s);
+  const gaps = starts.slice(1).map((t, i) => (t - starts[i]) / DAY);
+  const gapDays = gaps.length > 0 ? Math.round(median(gaps)) : null;
+  return {
+    count: s.sales.length,
+    since: s.changes[0].t,
+    typicalPct: Math.round(median(pcts)),
+    deepestPct: Math.max(...pcts),
+    gapDays,
+    nextAt: gapDays === null ? null : starts.at(-1)! + gapDays * DAY,
+    onSale: s.sales.at(-1)!.e === null,
+    rough: s.sales.length < 4,
+  };
+}
+
+// --- Release calendar ----------------------------------------------------------------
+
+export type FirstSale = { days: number; pct: number; storeName: string };
+export type Calendar = {
+  upcoming: { month: string; games: GameView[] }[]; // month as "YYYY-MM", soonest first
+  recent: { game: GameView; firstSale: FirstSale | null }[]; // released in the last 90 days, newest first
+  usualDaysToSale: number | null; // middle wait from release to first discount, when there are enough games to say
+  samples: number;
+};
+
+const kstDay = (t: number) => fmtDay(t).replaceAll('.', '-');
+const releaseTime = (date: string) => new Date(`${date}T00:00:00+09:00`).getTime();
+
+// The first discount on any store after release, for a game tracked from its
+// release on (otherwise an earlier sale may have been missed).
+export function firstSaleAfterRelease(game: GameView): FirstSale | null {
+  if (!game.releaseDate) return null;
+  const released = releaseTime(game.releaseDate);
+  let best: FirstSale | null = null;
+  for (const s of comparable(game.series)) {
+    if (s.changes[0].t > released + 2 * DAY) continue;
+    const sale = s.changes.find((c) => c.kind === 'sale' && c.t >= released && c.price < c.base);
+    if (!sale) continue;
+    const days = Math.max(0, Math.round((sale.t - released) / DAY));
+    if (!best || days < best.days) best = { days, pct: Math.round((1 - sale.price / sale.base) * 100), storeName: s.storeName };
+  }
+  return best;
+}
+
+export function releaseCalendar(games: GameView[], now: number): Calendar {
+  const today = kstDay(now);
+  const upcoming = games
+    .filter((g) => g.releaseDate && g.releaseDate > today)
+    .sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!) || a.title.localeCompare(b.title, 'ko'));
+  const months: Calendar['upcoming'] = [];
+  for (const g of upcoming) {
+    const month = g.releaseDate!.slice(0, 7);
+    if (months.at(-1)?.month !== month) months.push({ month, games: [] });
+    months.at(-1)!.games.push(g);
+  }
+  const from = kstDay(now - 90 * DAY);
+  const recent = games
+    .filter((g) => g.releaseDate && g.releaseDate <= today && g.releaseDate >= from)
+    .sort((a, b) => b.releaseDate!.localeCompare(a.releaseDate!))
+    .map((game) => ({ game, firstSale: firstSaleAfterRelease(game) }));
+  const waits = games.map(firstSaleAfterRelease).filter((x): x is FirstSale => x !== null).map((x) => x.days);
+  return { upcoming: months, recent, usualDaysToSale: waits.length >= 3 ? Math.round(median(waits)) : null, samples: waits.length };
+}
