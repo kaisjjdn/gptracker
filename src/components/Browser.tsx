@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { loadCatalog } from '@/lib/catalog';
 import { sized } from '@/lib/image';
+import { matchesSearch, searchNames } from '@/lib/search';
 import { SITE_URL } from '@/lib/site';
 import {
   atLow,
@@ -120,14 +121,14 @@ export async function GameGrid({ params }: { params: BrowserParams }) {
   // Games with at least one store in scope; everything below compares those stores only.
   const scoped = games.filter((g) => inScope(g, scope).length > 0);
   const matching = scoped.filter((g) => {
-    if (needle && !g.title.toLowerCase().includes(needle)) return false;
+    if (needle && !matchesSearch(searchNames(g), needle)) return false;
     if (filter === 'sale') return inScope(g, scope).some((s) => s.pct > 0);
     if (filter === 'low') return inScope(g, scope).some(atLow);
     if (filter === 'sub') return inScope(g, scope).some((s) => s.subscription !== null);
     return true;
   });
   const items = sortGames(matching, sort, dir, scope);
-  const upcomingHits = needle ? all.filter((g) => !isReleased(g, now) && g.title.toLowerCase().includes(needle)).length : 0;
+  const upcomingHits = needle ? all.filter((g) => !isReleased(g, now) && matchesSearch(searchNames(g), needle)).length : 0;
   // Highlights are for browsing, not for a search or a narrowed list.
   const today = !needle && filter === 'all' ? highlights(scoped, now, scope) : null;
   const back = query(view);
