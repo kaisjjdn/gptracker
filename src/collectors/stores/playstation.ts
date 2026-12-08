@@ -125,7 +125,7 @@ export function observationsFromCache(
   const isDefault = (p: Json) => `Product:${p.id}` === concept.defaultProduct?.__ref;
   // "Standard", or the standard game sold for both console generations at once.
   const saysStandard = (p: Json) =>
-    /standard|스탠다드|일반판/i.test(p.edition?.name ?? '') ||
+    /standard|스탠다드|스탠더드|일반판/i.test(p.edition?.name ?? '') ||
     /크로스젠|세대 호환|cross-?gen/i.test(`${p.edition?.name ?? ''} ${p.name ?? ''}`);
   const plain = priced.filter((p) => !isBigger(p));
   const listPrice = (p: Json) => Math.max(...offersOf(p).map((o) => o.detail.originalPriceValue));
