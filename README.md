@@ -91,6 +91,14 @@ sh scripts/mac-collector/install.sh
 
 사이트는 열 때마다 데이터베이스에서 최신 가격을 읽습니다. 서버는 데이터베이스와 가까운 서울 리전에서 실행되도록 `vercel.json`에 지정해 두었습니다.
 
+### 검색엔진 등록과 광고 (선택)
+
+같은 **Environment Variables** 화면에 넣고 다시 배포하면 켜집니다. 넣지 않으면 아무것도 표시되지 않습니다.
+
+- `GOOGLE_SITE_VERIFICATION`: Google Search Console에서 **URL 접두어** 속성을 추가하고 **HTML 태그** 방식을 고르면 나오는 `content="..."` 안의 값입니다. 확인이 끝나면 **Sitemaps**에 `sitemap.xml`을 제출합니다.
+- `NAVER_SITE_VERIFICATION`: 네이버 서치어드바이저에서 사이트를 등록하고 **HTML 태그** 방식을 고르면 나오는 `content="..."` 안의 값입니다. 확인 뒤 **요청 > 사이트맵 제출**에 `sitemap.xml`을 넣습니다.
+- `NEXT_PUBLIC_ADFIT_UNIT`: 카카오 애드핏(adfit.kakao.com)에서 만든 320×100 배너 광고 단위 ID(`DAN-...`)입니다. 세일 페이지 위쪽에 광고가 나옵니다.
+
 ## 수집 주기
 
 게임이 늘어도 수집 시간이 일정하도록, 매번 전부 읽지 않고 나눠 읽습니다(`src/collectors/schedule.ts`).

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildChanges, cheapestStore, comparable, firstSaleAfterRelease, highlights, inScope, isReleased, lowestOverTime, parseWatchKey, releaseCalendar, saleOutlook, salePeriods, sortGames, verdict, watchItems, type GameView, type EventRow, type PointRow, type Series } from './view';
+import { buildChanges, cheapestStore, comparable, firstSaleAfterRelease, giftPrice, highlights, inScope, isReleased, lowestOverTime, parseWatchKey, releaseCalendar, saleOutlook, saleList, salePeriods, sortGames, verdict, watchItems, type GameView, type EventRow, type PointRow, type Series } from './view';
 
 const DAY = 86_400_000;
 const ev = (t: number, type: string, note = '', saleName: string | null = null): EventRow => ({ t, type, note, saleName, saleEndsAt: null });
@@ -182,4 +182,26 @@ test('a game counts as released from its release day in Korea', () => {
   assert.equal(isReleased(g('2026-12-03'), lateDec2), false);
   assert.equal(isReleased(g('2026-12-03'), lateDec2 + 3_600_000), true);
   assert.equal(isReleased(g(null), lateDec2), true);
+});
+
+test('sale list: released games on sale, biggest discount first, per store or cheapest store', () => {
+  const now = 100 * DAY;
+  const g = (slug: string, list: Series[], releaseDate: string | null = null): GameView => ({
+    slug, title: slug, genre: null, publisher: null, coverUrl: null, releaseDate, disc: null, series: list,
+  });
+  const ps = series([step(0, 60000, 'launch'), step(99, 30000, 'sale')], { pct: 50 });
+  const sw = series([step(0, 60000, 'launch'), step(99, 42000, 'sale')], { key: 'sw', pct: 30 });
+  const ended = series([step(0, 60000, 'launch'), step(99, 30000, 'sale')], { pct: 50, saleEndsAt: now - 1 });
+  const full = series([step(0, 60000, 'launch')]);
+  const games = [g('a', [sw, ps]), g('b', [sw]), g('c', [ended]), g('d', [full]), g('e', [ps], '2027-01-01')];
+  assert.deepEqual(saleList(games, null, now).map((i) => [i.game.slug, i.series.key]), [['a', 'ps'], ['b', 'sw']]);
+  assert.deepEqual(saleList(games, 'sw', now).map((i) => i.game.slug), ['a', 'b']);
+  assert.deepEqual(saleList(games, 'xb', now), []);
+});
+
+test('gift card price: a discount off face value, rounded to 10 won', () => {
+  assert.equal(giftPrice(69800, 8), 64220);
+  assert.equal(giftPrice(69800, 0), null);
+  assert.equal(giftPrice(69800, undefined), null);
+  assert.equal(giftPrice(69800, 100), null);
 });

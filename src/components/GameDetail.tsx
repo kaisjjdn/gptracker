@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { cheapestStore, fmtDay, saleOutlook, verdict, type Family, type GameView, type Track } from '@/lib/view';
 import { Cover } from './Cover';
+import { GiftPrice } from './GiftCard';
 import { PriceChart, type Range } from './PriceChart';
 
 const won = (n: number) => '₩' + n.toLocaleString('ko-KR');
@@ -204,6 +205,7 @@ export function GameDetail({
             </div>
           )}
           <div className="big num">{won(t.cur)}</div>
+          <GiftPrice family={s.key} price={t.cur} setup />
           {t.korean !== null && (
             <div className={`lang ${t.korean ? 'yes' : 'no'}`}>{t.korean ? '한국어 지원' : '한국어 미지원'}</div>
           )}

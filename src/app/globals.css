@@ -219,3 +219,32 @@ td a:hover{text-decoration:underline}
   .cal-p{grid-column:3;text-align:left}
 }
 .cal h2 small{color:var(--muted);font-weight:400;font-size:13px;margin-left:4px}
+
+/* Gift card real price and the sale pages. */
+.gift,.gift-set{display:inline-block;font-size:13px;text-decoration:none;color:var(--muted)}
+.gift b{color:var(--good)}
+.gift-set{text-decoration:underline;text-underline-offset:3px}
+.cal-p .gift{display:block;font-size:12px}
+.giftform{display:grid;gap:10px;margin:0 0 16px}
+.gf{color:var(--ink);display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.gf .dot{color:var(--pc,currentColor)}
+.gf.c-ps .dot{color:var(--ps)} .gf.c-sw .dot{color:var(--sw)} .gf.c-xb .dot{color:var(--xb)}
+.gf-n{font-weight:700}
+.gf-n small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-left:12px}
+.gf-in input{width:76px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:right}
+.gf-ex{text-align:right;font-size:14px}
+.gf-ex b{color:var(--good)}
+.gf-ex small{color:var(--muted)}
+.notes{color:var(--muted);font-size:13.5px;padding-left:18px}
+.sales .cal-list a{grid-template-columns:52px auto 1fr auto}
+.sale-pct{font-size:18px;color:var(--good);text-align:center}
+.sales .cal-t .tag{margin-left:6px}
+.sales .soon{color:var(--wait);font-weight:700}
+.sales .cal-p s{color:var(--muted)}
+.ad{display:flex;justify-content:center;margin:0 0 14px;min-height:100px}
+@media (max-width:860px){
+  .gf{grid-template-columns:1fr auto}
+  .gf-ex{grid-column:1/-1;text-align:left}
+  .sales .cal-list a{grid-template-columns:44px auto 1fr}
+  .sales .cal-p{grid-column:3}
+}

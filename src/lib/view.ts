@@ -387,3 +387,34 @@ export function releaseCalendar(games: GameView[], now: number): Calendar {
   const waits = games.map(firstSaleAfterRelease).filter((x): x is FirstSale => x !== null).map((x) => x.days);
   return { upcoming: months, recent, usualDaysToSale: waits.length >= 3 ? Math.round(median(waits)) : null, samples: waits.length };
 }
+
+// The per-store sale pages, by address.
+export const SALE_STORES: { family: Family; path: string; name: string }[] = [
+  { family: 'ps', path: 'ps', name: 'PS 스토어' },
+  { family: 'sw', path: 'nintendo', name: '닌텐도 e숍' },
+  { family: 'xb', path: 'xbox', name: 'Xbox 스토어' },
+];
+
+export type SaleItem = { game: GameView; series: Series };
+
+// Released games on sale now, biggest discount first. For one store, that
+// store's price; for all stores, the cheapest store that has the game on sale.
+export function saleList(games: GameView[], family: Family | null, now: number): SaleItem[] {
+  const items: SaleItem[] = [];
+  for (const game of games) {
+    if (!isReleased(game, now)) continue;
+    const stores = family ? game.series.filter((s) => s.key === family) : comparable(game.series);
+    const onSale = stores
+      .filter((s) => s.pct > 0 && (s.saleEndsAt === null || s.saleEndsAt > now))
+      .sort((a, b) => a.cur - b.cur);
+    if (onSale[0]) items.push({ game, series: onSale[0] });
+  }
+  return items.sort((a, b) => b.series.pct - a.series.pct || a.series.cur - b.series.cur || a.game.title.localeCompare(b.game.title, 'ko'));
+}
+
+// What a price comes to when paid with a store gift card bought `rate`% below
+// face value, to the nearest 10 won. Null without a usable rate.
+export function giftPrice(price: number, rate: number | undefined): number | null {
+  if (!rate || !(rate > 0 && rate < 100)) return null;
+  return Math.round((price * (1 - rate / 100)) / 10) * 10;
+}
